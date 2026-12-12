@@ -98,7 +98,7 @@ function ring(cls, label, value, target, unit) {
   return `<div class="ring ${cls} ${over ? 'over' : ''}" role="img" aria-label="${aria}">
     <svg viewBox="0 0 100 100" aria-hidden="true">
       <circle class="ring-track" cx="50" cy="50" r="${RING_R}"></circle>
-      <circle class="ring-fill" cx="50" cy="50" r="${RING_R}" stroke-dasharray="${dash}" transform="rotate(-90 50 50)"></circle>
+      ${frac > 0 ? `<circle class="ring-fill" cx="50" cy="50" r="${RING_R}" stroke-dasharray="${dash}" transform="rotate(-90 50 50)"></circle>` : ''}
       <text x="50" y="49" class="ring-value">${fmt(value)}</text>
       <text x="50" y="66" class="ring-target">${target ? '/ ' + fmt(target) : unit}</text>
     </svg>
@@ -127,6 +127,7 @@ async function renderDay() {
     ${remaining !== null ? `<p class="remaining ${remaining < 0 ? 'neg' : ''}">${remaining < 0 ? `${fmt(-remaining)} kcal acima da meta` : `Restam ${fmt(remaining)} kcal`}</p>` : ''}
   `;
   $('#water-bar').innerHTML = bar('💧 Líquidos', tot.waterMl, t.waterMl, 'ml');
+  renderBottle();
 
   const list = $('#entries');
   list.innerHTML = entries
@@ -154,6 +155,61 @@ async function addWater(ml) {
   const water = DRINKS.find((d) => d.id === 'agua');
   await db.addEntry({ ...newEntryBase(), ...drinkEntry(water, ml) });
   toast(`+${ml} ml de água`);
+  renderDay();
+}
+
+// ---------- minha garrafa ----------
+// bottle = { name, ml, activeSince: ISO | null }
+async function renderBottle() {
+  const b = await db.getSetting('bottle');
+  const box = $('#bottle-box');
+  if (!b) {
+    box.innerHTML = `<button type="button" class="btn secondary full" id="bottle-setup">🍶 Cadastrar minha garrafa</button>`;
+    return;
+  }
+  const label = `${esc(b.name || 'Minha garrafa')} · ${fmt(b.ml)} ml`;
+  box.innerHTML = b.activeSince
+    ? `<div class="bottle active">
+        <div><strong>🍶 Bebendo garrafa</strong><div class="muted small">${label} · desde ${new Date(b.activeSince).toTimeString().slice(0, 5)}</div></div>
+        <button type="button" class="btn primary" id="bottle-finish">Finalizei</button>
+      </div>`
+    : `<div class="bottle">
+        <div><strong>🍶 ${label}</strong></div>
+        <button type="button" class="btn water" id="bottle-start">Começar</button>
+      </div>`;
+  box.insertAdjacentHTML('beforeend', `<button type="button" class="link small" id="bottle-edit">Editar garrafa</button>`);
+}
+
+async function openBottleDialog() {
+  const b = await db.getSetting('bottle');
+  const f = $('#bottle-form');
+  f.name.value = b?.name || '';
+  f.ml.value = b?.ml || '';
+  $('#bottle-delete').hidden = !b;
+  $('#dlg-bottle').showModal();
+}
+
+async function setBottleActive(active) {
+  const b = await db.getSetting('bottle');
+  await db.setSetting('bottle', { ...b, activeSince: active ? new Date().toISOString() : null });
+}
+
+async function finishBottle() {
+  const b = await db.getSetting('bottle');
+  if (!b) return;
+  const water = DRINKS.find((d) => d.id === 'agua');
+  // A garrafa vai para hoje, mesmo se outro dia estiver aberto na tela.
+  const now = new Date();
+  await db.addEntry({
+    ...newEntryBase(),
+    date: todayKey(now),
+    ...drinkEntry(water, b.ml),
+    name: `${b.name || 'Garrafa'} (${fmt(b.ml)} ml)`,
+    bottle: true,
+  });
+  await setBottleActive(false);
+  $('#bottle-next-title').textContent = `+${fmt(b.ml)} ml registrados`;
+  $('#dlg-bottle-next').showModal();
   renderDay();
 }
 
@@ -473,6 +529,35 @@ function bind() {
   };
 
   $('#other-drink').onclick = openDrinkDialog;
+
+  $('#bottle-box').addEventListener('click', async (e) => {
+    const id = e.target.closest('button')?.id;
+    if (id === 'bottle-setup' || id === 'bottle-edit') openBottleDialog();
+    if (id === 'bottle-start') { await setBottleActive(true); renderBottle(); }
+    if (id === 'bottle-finish') finishBottle();
+  });
+  $('#bottle-form').onsubmit = async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const ml = Math.round(Number(f.ml.value));
+    if (!(ml >= 50 && ml <= 5000)) { toast('Capacidade entre 50 e 5000 ml'); return; }
+    const old = await db.getSetting('bottle');
+    await db.setSetting('bottle', { name: f.name.value.trim(), ml, activeSince: old?.activeSince ?? null });
+    $('#dlg-bottle').close();
+    toast('Garrafa salva');
+    renderBottle();
+  };
+  $('#bottle-delete').onclick = async () => {
+    await db.setSetting('bottle', null);
+    $('#dlg-bottle').close();
+    renderBottle();
+  };
+  $('#bottle-next-yes').onclick = async () => {
+    await setBottleActive(true);
+    $('#dlg-bottle-next').close();
+    renderBottle();
+  };
+  $('#bottle-next-no').onclick = () => $('#dlg-bottle-next').close();
   $('#drink-form').addEventListener('input', updateDrinkPreview);
   $('#drink-form').onsubmit = async (e) => {
     e.preventDefault();

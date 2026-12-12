@@ -47,6 +47,7 @@
           <button type="button" class="btn water" data-water="300">💧 +300 ml</button>
           <button type="button" class="btn water" data-water="500">💧 +500 ml</button>
         </div>
+        <div id="bottle-box" class="bottle-box"></div>
         <button type="button" class="btn secondary full" id="other-drink">Outra bebida…</button>
       </div>
 
@@ -218,6 +219,32 @@
         <button type="submit" class="btn primary">Salvar</button>
       </div>
     </form>
+  </dialog>
+
+  <!-- Diálogo: cadastrar garrafa -->
+  <dialog id="dlg-bottle">
+    <form class="dlg" id="bottle-form">
+      <h2>Minha garrafa</h2>
+      <label>Nome<input type="text" name="name" placeholder="Ex.: Garrafa azul" maxlength="40"></label>
+      <label>Capacidade (ml)<input type="number" name="ml" inputmode="numeric" min="50" max="5000" required></label>
+      <div class="row">
+        <button type="button" class="btn secondary" data-close>Cancelar</button>
+        <button type="submit" class="btn primary">Salvar</button>
+      </div>
+      <button type="button" class="btn danger full mt" id="bottle-delete" hidden>Remover garrafa</button>
+    </form>
+  </dialog>
+
+  <!-- Diálogo: iniciar outra garrafa? -->
+  <dialog id="dlg-bottle-next">
+    <div class="dlg">
+      <h2 id="bottle-next-title">Garrafa registrada</h2>
+      <p>Iniciando outra?</p>
+      <div class="row">
+        <button type="button" class="btn secondary" id="bottle-next-no">Não</button>
+        <button type="button" class="btn primary" id="bottle-next-yes">Sim</button>
+      </div>
+    </div>
   </dialog>
 
   <!-- Diálogo: outra bebida -->
