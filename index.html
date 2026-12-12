@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'">
+  <meta name="theme-color" content="#1f7a4d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="KeepHealthy">
+  <title>KeepHealthy</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <h1>KeepHealthy</h1>
+  </header>
+
+  <main>
+    <!-- HOJE -->
+    <section id="view-hoje" class="view" data-view="hoje">
+      <div class="datenav">
+        <button type="button" class="icon-btn" id="prev-day" aria-label="Dia anterior">‹</button>
+        <label class="date-label">
+          <span id="date-title">Hoje</span>
+          <input type="date" id="date-input" aria-label="Escolher data">
+        </label>
+        <button type="button" class="icon-btn" id="next-day" aria-label="Próximo dia">›</button>
+      </div>
+
+      <div id="no-profile" class="banner" hidden>
+        Cadastre seu perfil para gerar sua ficha com as metas do dia.
+        <button type="button" class="link" data-goto="ficha">Cadastrar perfil</button>
+      </div>
+
+      <div class="card" id="progress-card"></div>
+
+      <div class="card">
+        <h2>Bebidas</h2>
+        <div class="quick">
+          <button type="button" class="btn water" data-water="200">💧 +200 ml</button>
+          <button type="button" class="btn water" data-water="300">💧 +300 ml</button>
+          <button type="button" class="btn water" data-water="500">💧 +500 ml</button>
+        </div>
+        <button type="button" class="btn secondary full" id="other-drink">Outra bebida…</button>
+      </div>
+
+      <div class="card">
+        <h2>Comida</h2>
+        <div class="quick">
+          <button type="button" class="btn primary" id="take-photo">📷 Foto do prato</button>
+          <button type="button" class="btn secondary" id="pick-photo">🖼️ Galeria</button>
+          <button type="button" class="btn secondary" id="manual-food">✏️ Manual</button>
+        </div>
+        <input type="file" id="camera-input" accept="image/*" capture="environment" hidden>
+        <input type="file" id="gallery-input" accept="image/*" hidden>
+      </div>
+
+      <div class="card">
+        <h2>Registros do dia</h2>
+        <ul id="entries" class="entries"></ul>
+        <p id="entries-empty" class="muted">Nada registrado neste dia.</p>
+      </div>
+    </section>
+
+    <!-- HISTÓRICO -->
+    <section id="view-historico" class="view" data-view="historico" hidden>
+      <div class="card">
+        <h2>Histórico</h2>
+        <p class="muted">Dias com registros. Toque para abrir.</p>
+        <ul id="history" class="history"></ul>
+      </div>
+    </section>
+
+    <!-- FICHA -->
+    <section id="view-ficha" class="view" data-view="ficha" hidden>
+      <form id="profile-form" class="card" novalidate>
+        <h2>Meu perfil</h2>
+        <div class="grid2">
+          <label>Idade (anos)<input type="number" name="age" inputmode="numeric" min="14" max="100" required></label>
+          <label>Sexo
+            <select name="sex" required>
+              <option value="">Selecione</option>
+              <option value="masculino">Masculino</option>
+              <option value="feminino">Feminino</option>
+            </select>
+          </label>
+          <label>Peso (kg)<input type="number" name="weightKg" inputmode="decimal" step="0.1" min="30" max="300" required></label>
+          <label>Altura (cm)<input type="number" name="heightCm" inputmode="numeric" min="120" max="230" required></label>
+        </div>
+        <label>Nível de atividade<select name="activity" id="activity-select" required></select></label>
+        <label>Objetivo<select name="goal" id="goal-select" required></select></label>
+        <p id="profile-errors" class="error" hidden></p>
+        <button type="submit" class="btn primary full">Gerar minha ficha</button>
+      </form>
+
+      <div id="ficha" class="card" hidden></div>
+
+      <form id="overrides-form" class="card" hidden>
+        <h2>Ajustar metas manualmente</h2>
+        <p class="muted">Deixe em branco para usar o valor calculado.</p>
+        <div class="grid2">
+          <label>Calorias (kcal)<input type="number" name="kcal" inputmode="numeric" min="0"></label>
+          <label>Proteína (g)<input type="number" name="protein" inputmode="numeric" min="0"></label>
+          <label>Carboidrato (g)<input type="number" name="carbs" inputmode="numeric" min="0"></label>
+          <label>Gordura (g)<input type="number" name="fat" inputmode="numeric" min="0"></label>
+          <label>Líquidos (ml)<input type="number" name="waterMl" inputmode="numeric" min="0" step="50"></label>
+        </div>
+        <div class="row">
+          <button type="submit" class="btn primary">Salvar metas</button>
+          <button type="button" class="btn secondary" id="reset-overrides">Usar calculadas</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- AJUSTES -->
+    <section id="view-ajustes" class="view" data-view="ajustes" hidden>
+      <form id="api-form" class="card">
+        <h2>Análise de fotos (API do Claude)</h2>
+        <p class="muted">A foto do prato é enviada para a API da Anthropic usando <strong>a sua própria chave</strong>. Crie uma em <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a>.</p>
+        <label>Chave de API
+          <input type="password" name="apiKey" id="api-key" autocomplete="off" spellcheck="false" placeholder="sk-ant-...">
+        </label>
+        <label class="inline"><input type="checkbox" id="show-key"> Mostrar chave</label>
+        <label>Modelo<select name="model" id="model-select"></select></label>
+        <div class="row">
+          <button type="submit" class="btn primary">Salvar</button>
+          <button type="button" class="btn danger" id="remove-key">Remover chave</button>
+        </div>
+        <details class="risk">
+          <summary>Riscos de guardar a chave no aparelho</summary>
+          <ul>
+            <li>A chave fica salva só neste navegador (IndexedDB), sem criptografia. Quem tiver acesso ao aparelho desbloqueado pode lê-la.</li>
+            <li>Ela é enviada apenas para <code>api.anthropic.com</code>; o app bloqueia outras conexões via Content-Security-Policy.</li>
+            <li>Cada análise é cobrada na sua conta da API. Defina um limite de gasto no Console da Anthropic.</li>
+            <li>Use uma chave exclusiva para este app, para poder revogá-la sem afetar outras coisas.</li>
+            <li>A chave nunca entra no backup JSON.</li>
+          </ul>
+        </details>
+      </form>
+
+      <div class="card">
+        <h2>Backup</h2>
+        <p class="muted">Seus dados ficam só neste aparelho. Exporte um backup de vez em quando.</p>
+        <div class="row">
+          <button type="button" class="btn secondary" id="export-btn">Exportar JSON</button>
+          <button type="button" class="btn secondary" id="import-btn">Importar JSON</button>
+        </div>
+        <input type="file" id="import-input" accept="application/json,.json" hidden>
+      </div>
+
+      <div class="card">
+        <h2>Sobre</h2>
+        <p class="muted">KeepHealthy é open source (MIT). Os valores nutricionais são estimativas e não substituem orientação de nutricionista ou médico.</p>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar">
+    <button type="button" data-goto="hoje" class="active">🍽️<span>Hoje</span></button>
+    <button type="button" data-goto="historico">📅<span>Histórico</span></button>
+    <button type="button" data-goto="ficha">🧾<span>Ficha</span></button>
+    <button type="button" data-goto="ajustes">⚙️<span>Ajustes</span></button>
+  </nav>
+
+  <!-- Diálogo: revisar foto -->
+  <dialog id="dlg-review">
+    <form method="dialog" class="dlg">
+      <h2>Foto do prato</h2>
+      <img id="review-img" alt="Foto do prato" class="preview">
+      <div id="review-step-hint">
+        <label>Detalhes (opcional)
+          <textarea id="review-hint" rows="2" placeholder="Ex.: arroz integral, frango grelhado, sem óleo na salada"></textarea>
+        </label>
+        <div class="row">
+          <button type="button" class="btn secondary" value="cancel" data-close>Cancelar</button>
+          <button type="button" class="btn primary" id="analyze-btn">Analisar</button>
+        </div>
+      </div>
+      <p id="review-loading" class="loading" hidden>Analisando a foto…</p>
+      <p id="review-error" class="error" hidden></p>
+      <div id="review-result" hidden>
+        <label>Nome da refeição<input type="text" id="review-dish"></label>
+        <p class="estimate-warning">⚠️ Isto é uma <strong>estimativa</strong>. Erros de 20–40% são comuns, principalmente na porção. Confira e ajuste os gramas antes de salvar.</p>
+        <p id="review-meta" class="muted"></p>
+        <div id="review-items"></div>
+        <button type="button" class="btn secondary full" id="add-item">+ Adicionar item</button>
+        <div id="review-total" class="total"></div>
+        <label>Refeição<select id="review-meal"></select></label>
+        <div class="row">
+          <button type="button" class="btn secondary" data-close>Descartar</button>
+          <button type="button" class="btn primary" id="save-meal">Salvar</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Diálogo: comida manual -->
+  <dialog id="dlg-food">
+    <form class="dlg" id="food-form">
+      <h2>Registrar comida</h2>
+      <label>Nome<input type="text" name="name" required></label>
+      <div class="grid2">
+        <label>Quantidade (g)<input type="number" name="grams" inputmode="decimal" min="0" step="any"></label>
+        <label>Calorias (kcal)<input type="number" name="kcal" inputmode="decimal" min="0" step="any" required></label>
+        <label>Proteína (g)<input type="number" name="protein" inputmode="decimal" min="0" step="any"></label>
+        <label>Carboidrato (g)<input type="number" name="carbs" inputmode="decimal" min="0" step="any"></label>
+        <label>Gordura (g)<input type="number" name="fat" inputmode="decimal" min="0" step="any"></label>
+        <label>Refeição<select name="meal" id="food-meal"></select></label>
+      </div>
+      <div class="row">
+        <button type="button" class="btn secondary" data-close>Cancelar</button>
+        <button type="submit" class="btn primary">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Diálogo: outra bebida -->
+  <dialog id="dlg-drink">
+    <form class="dlg" id="drink-form">
+      <h2>Registrar bebida</h2>
+      <label>Bebida<select name="drink" id="drink-select"></select></label>
+      <label>Quantidade (ml)<input type="number" name="ml" inputmode="numeric" min="1" value="200" required></label>
+      <div class="quick">
+        <button type="button" class="chip" data-ml="200">200 ml</button>
+        <button type="button" class="chip" data-ml="300">300 ml</button>
+        <button type="button" class="chip" data-ml="350">lata 350</button>
+        <button type="button" class="chip" data-ml="500">500 ml</button>
+      </div>
+      <p id="drink-preview" class="muted"></p>
+      <div class="row">
+        <button type="button" class="btn secondary" data-close>Cancelar</button>
+        <button type="submit" class="btn primary">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
