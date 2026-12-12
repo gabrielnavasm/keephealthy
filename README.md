@@ -17,8 +17,8 @@ App open source (MIT) de controle alimentar pessoal. É um web app (PWA) que se 
 |---|---|
 | Metabolismo basal | Mifflin-St Jeor: `10×peso + 6,25×altura − 5×idade + 5` (homens) ou `− 161` (mulheres) |
 | Gasto total | basal × fator de atividade (1,2 / 1,375 / 1,55 / 1,725 / 1,9) |
-| Calorias | perder: −20%, manter: 0, ganhar: +10%. Piso de 1.200 kcal (mulheres) / 1.500 kcal (homens) |
-| Proteína | 2,0 g/kg (perder), 1,6 g/kg (manter), 1,8 g/kg (ganhar). Com IMC > 30 usa o peso que daria IMC 25 |
+| Calorias | perder: −20%, manter: 0, ganhar: +10%, recomposição: −10%. Piso de 1.200 kcal (mulheres) / 1.500 kcal (homens) |
+| Proteína | 2,0 g/kg (perder), 1,6 g/kg (manter), 1,8 g/kg (ganhar), 2,2 g/kg (recomposição). Com IMC > 30 usa o peso que daria IMC 25 |
 | Gordura | 25% das calorias |
 | Carboidrato | o restante das calorias |
 | Líquidos | 35 ml/kg |

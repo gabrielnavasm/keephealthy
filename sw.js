@@ -1,6 +1,6 @@
 // Service worker: guarda o app no aparelho para funcionar offline.
 // Troque a versão ao publicar mudanças para forçar a atualização do cache.
-const CACHE = 'keephealthy-v1';
+const CACHE = 'keephealthy-v2';
 const ASSETS = [
   './',
   'index.html',

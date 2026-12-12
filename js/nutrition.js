@@ -14,6 +14,9 @@ export const GOALS = {
   perder: { label: 'Perder peso', calorieAdjust: -0.2, proteinPerKg: 2.0 },
   manter: { label: 'Manter peso', calorieAdjust: 0, proteinPerKg: 1.6 },
   ganhar: { label: 'Ganhar massa', calorieAdjust: 0.1, proteinPerKg: 1.8 },
+  // Perder gordura e ganhar músculo ao mesmo tempo: déficit pequeno e proteína alta.
+  // Só funciona com treino de força; sem ele, vira só uma perda de peso lenta.
+  recompor: { label: 'Perder gordura e ganhar massa (recomposição)', calorieAdjust: -0.1, proteinPerKg: 2.2, needsTraining: true },
 };
 
 export const FAT_SHARE = 0.25; // 25% das calorias vindas de gordura
