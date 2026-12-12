@@ -186,6 +186,18 @@ dialog::backdrop { background: rgba(0, 0, 0, .5); }
 }
 .tabbar button span { font-size: .72rem; }
 .tabbar button.active { color: var(--green-2); font-weight: 700; }
+.tabbar .fab { flex: 0 0 auto; padding: 0; margin: -22px 6px 0; width: 60px; height: 60px; border-radius: 50%;
+  background: var(--green); color: #fff; justify-content: center; box-shadow: 0 4px 12px rgba(0, 0, 0, .25);
+  border: 4px solid var(--card); }
+.tabbar .fab .fab-plus { font-size: 2rem; line-height: 1; font-weight: 400; }
+
+/* Folha "Registrar refeição" */
+dialog.sheet { margin: auto auto 0; width: 100%; max-width: 560px; border-radius: var(--radius) var(--radius) 0 0;
+  padding-bottom: env(safe-area-inset-bottom); }
+.add-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.add-opt { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 8px; font: inherit; font-weight: 600;
+  color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 12px; cursor: pointer; }
+.add-opt span { font-size: 1.8rem; }
 
 .toast {
   position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translateX(-50%);

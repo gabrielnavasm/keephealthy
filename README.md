@@ -7,7 +7,7 @@ App open source (MIT) de controle alimentar pessoal. É um web app (PWA) que se 
 - **Ficha a partir do perfil**: idade, sexo, peso, altura, nível de atividade e objetivo geram metas diárias de calorias, proteína, carboidrato, gordura e líquidos. A ficha mostra a conta feita, e cada meta pode ser sobrescrita manualmente.
 - **Foto do prato**: tire uma foto e o app estima os itens, as porções e kcal/proteína/carbo/gordura usando a API do Claude. O resultado é sempre uma **estimativa editável**: mudar os gramas de um item recalcula os macros dele.
 - **Bebidas**: água como padrão (+200, +300, +500 ml) e outras bebidas (café, chá, leite, suco, refrigerante, água de coco, cerveja…) com seus macros. Bebidas não alcoólicas contam para a meta de líquidos.
-- **Registro manual** de comida.
+- **Botão +**: registrar refeição por foto (câmera ou galeria), escrevendo ou falando o que vai comer (a IA estima os itens), ou manualmente com os valores.
 - **Total do dia** com progresso em relação às metas, navegação entre datas e **histórico**.
 - **Backup** em JSON (exportar/importar). Funciona offline, exceto a análise de foto.
 

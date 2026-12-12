@@ -1,7 +1,7 @@
 import * as db from './db.js';
 import { ACTIVITY_LEVELS, GOALS, computeTargets, mergeOverrides, sumEntries, scaleItem, validateProfile } from './nutrition.js';
 import { DRINKS, drinkEntry } from './drinks.js';
-import { MODELS, DEFAULT_MODEL, prepareImage, analyzePhoto } from './vision.js';
+import { MODELS, DEFAULT_MODEL, prepareImage, analyzeMeal } from './vision.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -248,7 +248,22 @@ async function onPhoto(file) {
     toast('Não consegui abrir essa imagem.');
     return;
   }
-  $('#review-img').src = 'data:image/jpeg;base64,' + state.review.base64;
+  openReview('photo');
+}
+
+// Abre o diálogo de análise: 'photo' (com imagem) ou 'text' (escrever/falar).
+function openReview(mode) {
+  if (mode === 'text') state.review = { items: [] };
+  const isText = mode === 'text';
+  $('#review-title').textContent = isText ? 'Descrever refeição' : 'Foto do prato';
+  $('#review-img').hidden = isText;
+  if (!isText) $('#review-img').src = 'data:image/jpeg;base64,' + state.review.base64;
+  $('#review-hint-label').textContent = isText ? 'O que você vai comer?' : 'Detalhes (opcional)';
+  $('#review-hint').rows = isText ? 4 : 2;
+  $('#review-hint').placeholder = isText
+    ? 'Ex.: 2 ovos mexidos, 1 pão francês com manteiga e café com leite'
+    : 'Ex.: arroz integral, frango grelhado, sem óleo na salada';
+  $('#mic-btn').hidden = !isText;
   $('#review-hint').value = '';
   $('#review-step-hint').hidden = false;
   $('#review-loading').hidden = true;
@@ -257,15 +272,45 @@ async function onPhoto(file) {
   $('#dlg-review').showModal();
 }
 
+// Ditado por voz: usa o reconhecimento de fala do navegador quando existe;
+// senão, orienta a usar o microfone do teclado.
+let recognition = null;
+function startDictation() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const box = $('#review-hint');
+  if (!SR) {
+    box.focus();
+    toast('Toque no 🎤 do teclado para ditar');
+    return;
+  }
+  if (recognition) { recognition.stop(); return; }
+  recognition = new SR();
+  recognition.lang = 'pt-BR';
+  recognition.interimResults = true;
+  recognition.continuous = true;
+  const base = box.value ? box.value.trim() + ' ' : '';
+  recognition.onresult = (e) => {
+    box.value = base + [...e.results].map((r) => r[0].transcript).join(' ');
+  };
+  recognition.onerror = () => toast('Não consegui ouvir. Tente o 🎤 do teclado.');
+  recognition.onend = () => {
+    recognition = null;
+    $('#mic-btn').textContent = '🎤 Falar';
+  };
+  recognition.start();
+  $('#mic-btn').textContent = '⏹ Parar';
+}
+
 async function runAnalysis() {
   const apiKey = await db.getSetting('apiKey');
   const model = (await db.getSetting('model')) || DEFAULT_MODEL;
+  if (recognition) recognition.stop();
   $('#review-step-hint').hidden = true;
   $('#review-error').hidden = true;
   $('#review-loading').hidden = false;
   try {
-    const r = await analyzePhoto({ apiKey, model, imageBase64: state.review.base64, hint: $('#review-hint').value });
-    if (!r.isFood) throw new Error('Não identifiquei comida nesta foto. ' + r.notes);
+    const r = await analyzeMeal({ apiKey, model, imageBase64: state.review.base64, hint: $('#review-hint').value });
+    if (!r.isFood) throw new Error('Não identifiquei comida. ' + r.notes);
     state.review = { ...state.review, ...r };
     $('#review-dish').value = r.dish;
     $('#review-meta').textContent = `Confiança: ${r.confidence}.${r.notes ? ' ' + r.notes : ''}`;
@@ -571,7 +616,6 @@ function bind() {
     renderDay();
   };
 
-  $('#manual-food').onclick = openFoodDialog;
   $('#food-form').onsubmit = async (e) => {
     e.preventDefault();
     const f = e.target;
@@ -593,8 +637,20 @@ function bind() {
     renderDay();
   };
 
-  $('#take-photo').onclick = () => $('#camera-input').click();
-  $('#pick-photo').onclick = () => $('#gallery-input').click();
+  $('#add-btn').onclick = () => $('#dlg-add').showModal();
+  $('#dlg-add').addEventListener('click', (e) => {
+    const opt = e.target.closest('[data-add]')?.dataset.add;
+    if (e.target === $('#dlg-add')) $('#dlg-add').close(); // toque fora fecha
+    if (!opt) return;
+    $('#dlg-add').close();
+    if (opt === 'camera') $('#camera-input').click();
+    if (opt === 'gallery') $('#gallery-input').click();
+    if (opt === 'text') { openReview('text'); $('#review-hint').focus(); }
+    if (opt === 'voice') { openReview('text'); startDictation(); }
+    if (opt === 'manual') openFoodDialog();
+  });
+  $('#mic-btn').onclick = startDictation;
+  $('#dlg-review').addEventListener('close', () => recognition && recognition.stop());
   for (const id of ['#camera-input', '#gallery-input']) {
     $(id).onchange = (e) => { onPhoto(e.target.files[0]); e.target.value = ''; };
   }
