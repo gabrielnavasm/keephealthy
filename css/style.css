@@ -91,10 +91,6 @@ input[type=text], input[type=number], input[type=password], input[type=date], se
 .date-label input { position: absolute; inset: 0; opacity: 0; margin: 0; }
 
 /* Progresso */
-.kcal-head { display: flex; justify-content: space-between; margin-bottom: 10px; }
-.kcal-head .right { text-align: right; }
-.big { font-size: 1.8rem; font-weight: 800; }
-.big.neg { color: var(--danger); }
 .bar { margin-top: 8px; }
 .bar-head { display: flex; justify-content: space-between; font-size: .9rem; }
 progress {
@@ -106,6 +102,28 @@ progress::-webkit-progress-value { background: var(--green-2); border-radius: 99
 progress::-moz-progress-bar { background: var(--green-2); border-radius: 99px; }
 .bar.over progress::-webkit-progress-value { background: #e67e22; }
 .bar.over progress::-moz-progress-bar { background: #e67e22; }
+
+/* Anéis de macros */
+.rings { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.ring { text-align: center; min-width: 0; }
+.ring svg { width: 100%; max-width: 110px; display: block; margin: 0 auto; }
+.ring-track { fill: none; stroke: var(--border); stroke-width: 9; }
+.ring-fill { fill: none; stroke-width: 9; stroke-linecap: round; transition: stroke-dasharray .5s ease; }
+.ring-value { text-anchor: middle; font-size: 20px; font-weight: 800; fill: var(--text); }
+.ring-target { text-anchor: middle; font-size: 11px; fill: var(--muted); }
+.ring-label { font-size: .8rem; font-weight: 600; margin-top: 2px; }
+.r-kcal .ring-fill { stroke: var(--green-2); }
+.r-prot .ring-fill { stroke: #3b82c4; }
+.r-carb .ring-fill { stroke: #d9a21b; }
+.r-fat .ring-fill { stroke: #c4507a; }
+.ring.over .ring-fill { stroke: #e67e22; }
+.ring.over .ring-value { fill: #e67e22; }
+.remaining { text-align: center; margin: 10px 0 0; font-weight: 600; color: var(--muted); }
+.remaining.neg { color: #e67e22; }
+.water-bar { margin-bottom: 12px; }
+.water-bar .bar { margin-top: 0; }
+.water-bar progress::-webkit-progress-value { background: #3b9ede; }
+.water-bar progress::-moz-progress-bar { background: #3b9ede; }
 
 /* Registros */
 .entries, .history { list-style: none; margin: 0; padding: 0; }

@@ -87,6 +87,25 @@ function bar(label, value, target, unit) {
   </div>`;
 }
 
+// Anel que vai enchendo conforme o consumo (SVG, sem estilo inline por causa da CSP).
+const RING_R = 42;
+const RING_C = 2 * Math.PI * RING_R;
+function ring(cls, label, value, target, unit) {
+  const frac = target ? Math.min(1, value / target) : 0;
+  const over = target && value > target * 1.05;
+  const dash = `${(frac * RING_C).toFixed(1)} ${RING_C.toFixed(1)}`;
+  const aria = target ? `${label}: ${fmt(value)} de ${fmt(target)} ${unit}` : `${label}: ${fmt(value)} ${unit}`;
+  return `<div class="ring ${cls} ${over ? 'over' : ''}" role="img" aria-label="${aria}">
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <circle class="ring-track" cx="50" cy="50" r="${RING_R}"></circle>
+      <circle class="ring-fill" cx="50" cy="50" r="${RING_R}" stroke-dasharray="${dash}" transform="rotate(-90 50 50)"></circle>
+      <text x="50" y="49" class="ring-value">${fmt(value)}</text>
+      <text x="50" y="66" class="ring-target">${target ? '/ ' + fmt(target) : unit}</text>
+    </svg>
+    <div class="ring-label">${label}${target ? ` <span class="muted">${unit}</span>` : ''}</div>
+  </div>`;
+}
+
 async function renderDay() {
   $('#date-title').textContent = formatDate(state.date);
   $('#date-input').value = state.date;
@@ -99,16 +118,15 @@ async function renderDay() {
   const remaining = t.kcal ? t.kcal - tot.kcal : null;
 
   $('#progress-card').innerHTML = `
-    <div class="kcal-head">
-      <div><div class="big">${fmt(tot.kcal)}</div><div class="muted">kcal consumidas</div></div>
-      ${remaining !== null ? `<div class="right"><div class="big ${remaining < 0 ? 'neg' : ''}">${fmt(Math.abs(remaining))}</div><div class="muted">${remaining < 0 ? 'kcal acima da meta' : 'kcal restantes'}</div></div>` : ''}
+    <div class="rings">
+      ${ring('r-kcal', 'Calorias', tot.kcal, t.kcal, 'kcal')}
+      ${ring('r-prot', 'Proteína', tot.protein, t.protein, 'g')}
+      ${ring('r-carb', 'Carbo', tot.carbs, t.carbs, 'g')}
+      ${ring('r-fat', 'Gordura', tot.fat, t.fat, 'g')}
     </div>
-    ${bar('Calorias', tot.kcal, t.kcal, 'kcal')}
-    ${bar('Proteína', tot.protein, t.protein, 'g')}
-    ${bar('Carboidrato', tot.carbs, t.carbs, 'g')}
-    ${bar('Gordura', tot.fat, t.fat, 'g')}
-    ${bar('Líquidos', tot.waterMl, t.waterMl, 'ml')}
+    ${remaining !== null ? `<p class="remaining ${remaining < 0 ? 'neg' : ''}">${remaining < 0 ? `${fmt(-remaining)} kcal acima da meta` : `Restam ${fmt(remaining)} kcal`}</p>` : ''}
   `;
+  $('#water-bar').innerHTML = bar('💧 Líquidos', tot.waterMl, t.waterMl, 'ml');
 
   const list = $('#entries');
   list.innerHTML = entries
