@@ -51,6 +51,13 @@
         <button type="button" class="btn secondary full" id="other-drink">Outra bebida…</button>
       </div>
 
+      <div class="card" id="workouts-card">
+        <h2>Treinos</h2>
+        <div id="workouts" class="entries"></div>
+        <p id="workouts-note" class="muted small"></p>
+        <button type="button" class="btn secondary full" id="import-workouts">⌚ Importar treinos do Watch</button>
+      </div>
+
       <input type="file" id="camera-input" accept="image/*" capture="environment" hidden>
       <input type="file" id="gallery-input" accept="image/*" hidden>
 
@@ -139,6 +146,12 @@
       </form>
 
       <div class="card">
+        <h2>Treinos do Apple Watch</h2>
+        <p class="muted">Um atalho do iPhone copia seus treinos do dia e você importa aqui com um toque.</p>
+        <button type="button" class="btn secondary" id="open-workout-guide">⌚ Ver passo a passo</button>
+      </div>
+
+      <div class="card">
         <h2>Lembretes</h2>
         <p class="muted">Água às 10h, 12h, 14h, 16h, 18h e 20h. Proteína às 13h30 e 20h30. Entram no Calendário do iPhone e avisam todo dia.</p>
         <a class="btn secondary" href="lembretes.ics" target="_blank" rel="noopener">📅 Adicionar ao Calendário</a>
@@ -219,6 +232,50 @@
       </div>
       <button type="button" class="btn secondary full" data-add="manual">Já sei os valores (manual)</button>
       <button type="button" class="btn secondary full mt" data-close>Cancelar</button>
+    </div>
+  </dialog>
+
+  <!-- Diálogo: passo a passo do Apple Watch -->
+  <dialog id="dlg-workouts">
+    <div class="dlg guide">
+      <h2>Treinos do Apple Watch</h2>
+      <p class="muted">Faça uma vez só. Depois, todo dia às 21h o iPhone copia seus treinos e avisa. Você abre o KeepHealthy e toca em <b>Importar</b>.</p>
+
+      <h3><span class="step-n">1</span> Criar o atalho</h3>
+      <ol class="steps">
+        <li>Abra o app <b>Atalhos</b> e toque em <b>+</b>. Dê o nome <b>KeepHealthy Treinos</b>.</li>
+        <li>Adicione a ação <b>Encontrar Amostras de Saúde</b>. Em <b>Tipo</b>, escolha <b>Treinos</b>. Toque em <b>Adicionar Filtro</b> e deixe <b>Data de Início</b> · <b>é hoje</b>. Se o iPhone pedir, permita o acesso ao app Saúde.</li>
+        <li>Adicione <b>Repetir com Cada</b>.</li>
+        <li>Dentro do repetir, adicione <b>Formatar Data</b>. Toque em “Data”, escolha <b>Item de Repetição</b> e depois <b>Data de Início</b>. Em formato, escolha <b>ISO 8601</b> e ligue <b>Incluir Hora</b>.</li>
+        <li>Ainda dentro do repetir, adicione <b>Texto</b> e monte esta linha, trocando cada [ ] pela variável (toque em <b>Item de Repetição</b> e escolha a propriedade):
+          <code class="kh-line">KH;[Tipo];[Data Formatada];[Duração];[Energia Ativa]</code>
+        </li>
+        <li>Depois de <b>Fim do Repetir</b>, adicione <b>Combinar Texto</b> com <b>Nova Linha</b>.</li>
+        <li>Adicione <b>Copiar para Área de Transferência</b>.</li>
+        <li>Adicione <b>Mostrar Notificação</b> com o texto: <i>Treinos copiados. Abra o KeepHealthy e toque em Importar.</i></li>
+      </ol>
+
+      <h3><span class="step-n">2</span> Rodar todo dia sozinho</h3>
+      <ol class="steps">
+        <li>Na aba <b>Automação</b>, toque em <b>+</b> e escolha <b>Hora do Dia</b>.</li>
+        <li>Escolha <b>21:00</b>, <b>Diariamente</b> e marque <b>Executar Imediatamente</b>.</li>
+        <li>Selecione o atalho <b>KeepHealthy Treinos</b>.</li>
+      </ol>
+
+      <h3><span class="step-n">3</span> Testar agora</h3>
+      <ol class="steps">
+        <li>Rode o atalho uma vez (toque nele no app Atalhos).</li>
+        <li>Volte aqui e toque em <b>Importar agora</b>. Quando o iPhone mostrar <b>Colar</b>, confirme.</li>
+      </ol>
+      <p class="muted small">Este guia some depois da primeira importação. Ele continua em Ajustes.</p>
+
+      <button type="button" class="btn primary full" id="guide-import">⌚ Importar agora</button>
+      <details class="paste-box">
+        <summary>O botão não funcionou? Cole aqui</summary>
+        <textarea id="workouts-paste" rows="4" placeholder="KH;Corrida;2026-12-12T07:10:00-03:00;35 min;320 kcal"></textarea>
+        <button type="button" class="btn secondary full" id="paste-import">Importar texto colado</button>
+      </details>
+      <button type="button" class="btn secondary full mt" data-close>Fechar</button>
     </div>
   </dialog>
 
