@@ -1,6 +1,7 @@
 // Service worker: guarda o app no aparelho para funcionar offline.
-// Troque a versão ao publicar mudanças para forçar a atualização do cache.
-const CACHE = 'keephealthy-v2';
+// Estratégia: rede primeiro (pega sempre a versão publicada) e cache como
+// reserva quando estiver offline. Troque a versão ao mudar a lista de arquivos.
+const CACHE = 'keephealthy-v3';
 const ASSETS = [
   './',
   'index.html',
@@ -19,7 +20,13 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  // cache: 'reload' ignora o cache HTTP do navegador, senão a instalação
+  // pode guardar arquivos antigos.
+  e.waitUntil(
+    caches.open(CACHE)
+      .then((c) => c.addAll(ASSETS.map((u) => new Request(u, { cache: 'reload' }))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', (e) => {
@@ -35,6 +42,14 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
   e.respondWith(
-    caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || fetch(e.request))
+    fetch(new Request(e.request.url, { cache: 'no-cache', credentials: 'same-origin' }))
+      .then((res) => {
+        if (res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(e.request, copy));
+        }
+        return res;
+      })
+      .catch(() => caches.match(e.request, { ignoreSearch: true }))
   );
 });
