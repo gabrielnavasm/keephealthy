@@ -325,7 +325,7 @@ function renderFicha() {
         <li><strong>Metabolismo basal (Mifflin-St Jeor)</strong><br>
           10 × ${fmt(p.weightKg, 1)} kg + 6,25 × ${fmt(p.heightCm)} cm − 5 × ${p.age} anos ${p.sex === 'feminino' ? '− 161' : '+ 5'} = <strong>${fmt(s.bmr)} kcal</strong></li>
         <li><strong>Gasto total</strong>: ${fmt(s.bmr)} × ${String(s.factor).replace('.', ',')} (atividade) = <strong>${fmt(s.tdee)} kcal</strong></li>
-        <li><strong>Objetivo</strong> (${esc(GOALS[p.goal].label)}): ${adj} = <strong>${fmt(s.adjusted)} kcal</strong>${s.floorApplied ? `<br>Abaixo do piso de segurança; usado o mínimo de ${fmt(s.floor)} kcal.` : ''}</li>
+        <li><strong>Objetivo</strong> (${esc(GOALS[p.goal].label)}): ${adj} = <strong>${fmt(s.adjusted)} kcal</strong>${GOALS[p.goal].needsTraining && p.activity === 'sedentario' ? '<br><span class="error">Recomposição só funciona com treino de força (musculação) pelo menos 3x por semana. Sem treino, o resultado é só uma perda de peso mais lenta. Se for treinar, ajuste também o nível de atividade.</span>' : ''}${s.floorApplied ? `<br>Abaixo do piso de segurança; usado o mínimo de ${fmt(s.floor)} kcal.` : ''}</li>
         <li><strong>Proteína</strong>: ${String(s.proteinPerKg).replace('.', ',')} g/kg × ${fmt(s.proteinRefWeight, 1)} kg = ${fmt(auto.protein)} g${s.proteinUsesRefWeight ? '<br>Com IMC acima de 30, usa-se o peso de referência (IMC 25) em vez do peso atual.' : ''}</li>
         <li><strong>Gordura</strong>: ${pct(s.fatShare)} das calorias ÷ 9 = ${fmt(auto.fat)} g</li>
         <li><strong>Carboidrato</strong>: calorias restantes ÷ 4 = ${fmt(auto.carbs)} g</li>
