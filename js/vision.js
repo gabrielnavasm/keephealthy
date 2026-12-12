@@ -40,12 +40,13 @@ const SCHEMA = {
   additionalProperties: false,
 };
 
-const SYSTEM = `Você é um nutricionista que estima o conteúdo nutricional de refeições a partir de fotos.
+const SYSTEM = `Você é um nutricionista que estima o conteúdo nutricional de refeições a partir de fotos ou de descrições em texto.
 Para cada alimento visível, estime a porção em gramas usando referências da foto (tamanho do prato, talheres, mãos, embalagens) e calcule kcal, proteína, carboidrato e gordura com base em tabelas brasileiras (TACO/IBGE) para o alimento já preparado.
 Considere óleo, manteiga, molhos e açúcar de preparo que provavelmente estão presentes, mesmo que pouco visíveis, e registre essas suposições em "notes".
 Separe os itens (ex.: arroz, feijão, frango grelhado, salada) em vez de agrupar o prato inteiro.
 Se o usuário informar detalhes por texto, eles têm prioridade sobre o que você vê.
-Responda em português. Se a imagem não mostrar comida ou bebida, use is_food=false e items vazio.`;
+Se houver só texto, sem foto, use porções caseiras típicas brasileiras quando a quantidade não for dita, e registre essa suposição em "notes".
+Responda em português. Se a imagem ou o texto não descrever comida ou bebida, use is_food=false e items vazio.`;
 
 // Reduz a foto para no máximo 1568 px no maior lado (limite útil da API) e JPEG.
 export async function prepareImage(file, maxSide = 1568, quality = 0.85) {
@@ -73,21 +74,25 @@ function loadSdk() {
   return sdkPromise;
 }
 
-export async function analyzePhoto({ apiKey, model = DEFAULT_MODEL, imageBase64, hint = '' }) {
-  if (!apiKey) throw new Error('Configure sua chave de API em Ajustes para analisar fotos.');
-  if (!navigator.onLine) throw new Error('Sem internet. A análise de foto precisa de conexão.');
+export async function analyzeMeal({ apiKey, model = DEFAULT_MODEL, imageBase64 = null, hint = '' }) {
+  if (!apiKey) throw new Error('Configure sua chave de API em Ajustes para usar a análise.');
+  if (!navigator.onLine) throw new Error('Sem internet. A análise precisa de conexão.');
+  if (!imageBase64 && !hint.trim()) throw new Error('Escreva ou fale o que você vai comer.');
   const { Anthropic } = await loadSdk();
   const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true, maxRetries: 2 });
 
-  const content = [
-    { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: imageBase64 } },
-    {
+  const content = [];
+  if (imageBase64) {
+    content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: imageBase64 } });
+    content.push({
       type: 'text',
       text: hint.trim()
         ? `Estime os nutrientes deste prato. Detalhes informados pelo usuário: ${hint.trim()}`
         : 'Estime os nutrientes deste prato.',
-    },
-  ];
+    });
+  } else {
+    content.push({ type: 'text', text: `Estime os nutrientes desta refeição, descrita pelo usuário: ${hint.trim()}` });
+  }
 
   const params = {
     model,

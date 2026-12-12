@@ -51,16 +51,8 @@
         <button type="button" class="btn secondary full" id="other-drink">Outra bebida…</button>
       </div>
 
-      <div class="card">
-        <h2>Comida</h2>
-        <div class="quick">
-          <button type="button" class="btn primary" id="take-photo">📷 Foto do prato</button>
-          <button type="button" class="btn secondary" id="pick-photo">🖼️ Galeria</button>
-          <button type="button" class="btn secondary" id="manual-food">✏️ Manual</button>
-        </div>
-        <input type="file" id="camera-input" accept="image/*" capture="environment" hidden>
-        <input type="file" id="gallery-input" accept="image/*" hidden>
-      </div>
+      <input type="file" id="camera-input" accept="image/*" capture="environment" hidden>
+      <input type="file" id="gallery-input" accept="image/*" hidden>
 
       <div class="card">
         <h2>Registros do dia</h2>
@@ -165,6 +157,7 @@
   <nav class="tabbar">
     <button type="button" data-goto="hoje" class="active">🍽️<span>Hoje</span></button>
     <button type="button" data-goto="historico">📅<span>Histórico</span></button>
+    <button type="button" class="fab" id="add-btn" aria-label="Registrar refeição"><span class="fab-plus">+</span></button>
     <button type="button" data-goto="ficha">🧾<span>Ficha</span></button>
     <button type="button" data-goto="ajustes">⚙️<span>Ajustes</span></button>
   </nav>
@@ -172,12 +165,13 @@
   <!-- Diálogo: revisar foto -->
   <dialog id="dlg-review">
     <form method="dialog" class="dlg">
-      <h2>Foto do prato</h2>
+      <h2 id="review-title">Foto do prato</h2>
       <img id="review-img" alt="Foto do prato" class="preview">
       <div id="review-step-hint">
-        <label>Detalhes (opcional)
-          <textarea id="review-hint" rows="2" placeholder="Ex.: arroz integral, frango grelhado, sem óleo na salada"></textarea>
+        <label><span id="review-hint-label">Detalhes (opcional)</span>
+          <textarea id="review-hint" rows="2"></textarea>
         </label>
+        <button type="button" class="btn secondary full" id="mic-btn" hidden>🎤 Falar</button>
         <div class="row">
           <button type="button" class="btn secondary" value="cancel" data-close>Cancelar</button>
           <button type="button" class="btn primary" id="analyze-btn">Analisar</button>
@@ -199,6 +193,21 @@
         </div>
       </div>
     </form>
+  </dialog>
+
+  <!-- Diálogo: registrar refeição (botão +) -->
+  <dialog id="dlg-add" class="sheet">
+    <div class="dlg">
+      <h2>Registrar refeição</h2>
+      <div class="add-grid">
+        <button type="button" class="add-opt" data-add="camera"><span>📷</span>Tirar foto</button>
+        <button type="button" class="add-opt" data-add="gallery"><span>🖼️</span>Galeria</button>
+        <button type="button" class="add-opt" data-add="text"><span>✏️</span>Escrever</button>
+        <button type="button" class="add-opt" data-add="voice"><span>🎤</span>Falar</button>
+      </div>
+      <button type="button" class="btn secondary full" data-add="manual">Já sei os valores (manual)</button>
+      <button type="button" class="btn secondary full mt" data-close>Cancelar</button>
+    </div>
   </dialog>
 
   <!-- Diálogo: comida manual -->
