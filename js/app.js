@@ -137,25 +137,83 @@ async function renderDay() {
   $('#water-bar').innerHTML = bar('💧 Líquidos', tot.waterMl, t.waterMl, 'ml');
   renderBottle();
 
-  const list = $('#entries');
-  list.innerHTML = entries
-    .map((e) => {
-      const macros = `P ${fmt(e.protein)}g · C ${fmt(e.carbs)}g · G ${fmt(e.fat)}g`;
-      const icon = e.thumb
-        ? `<img src="${e.thumb}" alt="" class="thumb">`
-        : `<span class="thumb icon">${e.type === 'drink' ? (e.drinkId === 'agua' ? '💧' : '🥤') : '🍽️'}</span>`;
-      const sub = e.type === 'drink' ? `${fmt(e.ml)} ml${e.kcal ? ' · ' + fmt(e.kcal) + ' kcal' : ''}` : `${fmt(e.kcal)} kcal · ${macros}`;
-      const items = e.items?.length > 1 ? `<div class="muted small">${e.items.map((i) => esc(i.name)).join(', ')}</div>` : '';
-      return `<li>
+  renderEntries(entries);
+}
+
+const pills = (e) =>
+  `<span class="pill p">P ${fmt(e.protein)}</span><span class="pill c">C ${fmt(e.carbs)}</span><span class="pill g">G ${fmt(e.fat)}</span>`;
+
+// Lista do dia: refeições agrupadas por tipo; bebidas iguais agrupadas (×N).
+function renderEntries(entries) {
+  const foods = entries.filter((e) => e.type !== 'drink');
+  const drinks = entries.filter((e) => e.type === 'drink');
+  let html = '';
+
+  const groups = new Map();
+  for (const e of foods) {
+    const k = MEALS.includes(e.meal) ? e.meal : 'Outros';
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(e);
+  }
+  for (const meal of [...MEALS, 'Outros']) {
+    const list = groups.get(meal);
+    if (!list) continue;
+    const kcal = list.reduce((s, e) => s + (e.kcal || 0), 0);
+    html += `<div class="group"><div class="group-head"><span>${esc(meal)}</span><span>${fmt(kcal)} kcal</span></div>`;
+    for (const e of list) {
+      const icon = e.thumb ? `<img src="${e.thumb}" alt="" class="thumb">` : `<span class="thumb icon">🍽️</span>`;
+      const meta = [esc(e.time), e.estimated ? 'estimado' : '', e.ml && e.hydrates ? `💧 ${fmt(e.ml)} ml` : ''].filter(Boolean).join(' · ');
+      const items = e.items?.length > 1
+        ? `<details class="entry-items"><summary>${e.items.length} itens</summary><ul>${e.items
+            .map((i) => `<li><span>${esc(i.name)}</span><span>${fmt(i.grams)} ${i.isDrink ? 'ml' : 'g'} · ${fmt(i.kcal)} kcal</span></li>`)
+            .join('')}</ul></details>`
+        : '';
+      html += `<div class="entry">
         ${icon}
         <div class="entry-body">
-          <div><strong>${esc(e.name)}</strong> <span class="muted small">${esc(e.time)}${e.meal ? ' · ' + esc(e.meal) : ''}${e.estimated ? ' · estimado' : ''}</span></div>
-          <div class="small">${sub}</div>${items}
+          <div class="entry-title">${esc(e.name)}</div>
+          <div class="entry-meta">${meta}</div>
+          <div class="entry-pills">${pills(e)}</div>
+          ${items}
         </div>
-        <button type="button" class="icon-btn del" data-del="${esc(e.id)}" aria-label="Apagar">✕</button>
-      </li>`;
-    })
-    .join('');
+        <div class="entry-side">
+          <div class="entry-kcal">${fmt(e.kcal)}<small>kcal</small></div>
+          <button type="button" class="icon-btn del" data-del="${esc(e.id)}" aria-label="Apagar">✕</button>
+        </div>
+      </div>`;
+    }
+    html += '</div>';
+  }
+
+  if (drinks.length) {
+    const byName = new Map();
+    for (const e of drinks) {
+      const k = (e.drinkId || '') + '|' + e.name;
+      if (!byName.has(k)) byName.set(k, []);
+      byName.get(k).push(e);
+    }
+    const totalMl = drinks.reduce((s, e) => s + (e.ml || 0), 0);
+    html += `<div class="group"><div class="group-head"><span>Bebidas</span><span>${fmt(totalMl)} ml</span></div>`;
+    for (const list of byName.values()) {
+      const e = list[list.length - 1];
+      const ml = list.reduce((s, x) => s + (x.ml || 0), 0);
+      const kcal = list.reduce((s, x) => s + (x.kcal || 0), 0);
+      const times = list.map((x) => x.time).join(', ');
+      html += `<div class="entry drink">
+        <span class="thumb icon small">${e.drinkId === 'agua' ? '💧' : '🥤'}</span>
+        <div class="entry-body">
+          <div class="entry-title">${esc(e.name)}${list.length > 1 ? ` <span class="count">×${list.length}</span>` : ''}</div>
+          <div class="entry-meta">${esc(times)}${e.hydrates ? '' : ' · não conta nos líquidos'}</div>
+        </div>
+        <div class="entry-side">
+          <div class="entry-kcal">${fmt(ml)}<small>ml${kcal >= 1 ? ` · ${fmt(kcal)} kcal` : ''}</small></div>
+          <button type="button" class="icon-btn del" data-del="${esc(e.id)}" aria-label="${list.length > 1 ? 'Apagar o último' : 'Apagar'}">✕</button>
+        </div>
+      </div>`;
+    }
+    html += '</div>';
+  }
+  $('#entries').innerHTML = html;
   $('#entries-empty').hidden = entries.length > 0;
 }
 
@@ -202,9 +260,21 @@ async function setBottleActive(active) {
   await db.setSetting('bottle', { ...b, activeSince: active ? new Date().toISOString() : null });
 }
 
+let finishingBottle = false;
 async function finishBottle() {
+  // Protege contra toque duplo: só registra se a garrafa ainda está ativa.
+  if (finishingBottle) return;
+  finishingBottle = true;
+  try {
+    await finishBottleOnce();
+  } finally {
+    finishingBottle = false;
+  }
+}
+async function finishBottleOnce() {
   const b = await db.getSetting('bottle');
-  if (!b) return;
+  if (!b || !b.activeSince) return;
+  await setBottleActive(false);
   const water = DRINKS.find((d) => d.id === 'agua');
   // A garrafa vai para hoje, mesmo se outro dia estiver aberto na tela.
   const now = new Date();
@@ -215,7 +285,6 @@ async function finishBottle() {
     name: `${b.name || 'Garrafa'} (${fmt(b.ml)} ml)`,
     bottle: true,
   });
-  await setBottleActive(false);
   $('#bottle-next-title').textContent = `+${fmt(b.ml)} ml registrados`;
   $('#dlg-bottle-next').showModal();
   renderDay();
@@ -321,7 +390,9 @@ async function runAnalysis() {
     if (!r.isFood) throw new Error('Não identifiquei comida. ' + r.notes);
     state.review = { ...state.review, ...r };
     $('#review-dish').value = r.dish;
-    $('#review-meta').textContent = `Confiança: ${r.confidence}.${r.notes ? ' ' + r.notes : ''}`;
+    $('#review-conf').textContent = `Confiança ${r.confidence}`;
+    $('#review-conf').dataset.level = r.confidence;
+    $('#review-meta').textContent = r.notes || 'Sem observações.';
     fillSelect($('#review-meal'), MEALS.map((m) => [m, m]), defaultMeal());
     renderReviewItems();
     $('#review-result').hidden = false;
@@ -334,57 +405,115 @@ async function runAnalysis() {
   }
 }
 
+const fmtIn = (n) => Math.round(n * 10) / 10;
+const nameRows = (t) => Math.min(3, Math.max(1, Math.ceil(String(t).length / 28)));
+
 function renderReviewItems() {
-  const box = $('#review-items');
-  box.innerHTML = state.review.items
-    .map(
-      (it, i) => `<fieldset class="item" data-i="${i}">
-      <div class="item-head">
-        <input type="text" data-f="name" value="${esc(it.name)}" aria-label="Nome do item">
+  $('#review-items').innerHTML = state.review.items
+    .map((it, i) => {
+      const unit = it.isDrink ? 'ml' : 'g';
+      return `<div class="item${it.isDrink ? ' is-drink' : ''}" data-i="${i}">
+      <div class="item-top">
+        <textarea data-f="name" rows="${nameRows(it.name)}" aria-label="Nome do item">${esc(it.name)}</textarea>
         <button type="button" class="icon-btn del" data-remove="${i}" aria-label="Remover item">✕</button>
       </div>
-      <div class="grid5">
-        <label>g<input type="number" data-f="grams" inputmode="decimal" min="0" step="any" value="${Math.round(it.grams)}"></label>
-        <label>kcal<input type="number" data-f="kcal" inputmode="decimal" min="0" step="any" value="${Math.round(it.kcal)}"></label>
-        <label>P<input type="number" data-f="protein" inputmode="decimal" min="0" step="any" value="${fmtIn(it.protein)}"></label>
-        <label>C<input type="number" data-f="carbs" inputmode="decimal" min="0" step="any" value="${fmtIn(it.carbs)}"></label>
-        <label>G<input type="number" data-f="fat" inputmode="decimal" min="0" step="any" value="${fmtIn(it.fat)}"></label>
+      <div class="item-row">
+        <div class="stepper">
+          <button type="button" data-step="-1" aria-label="Diminuir">−</button>
+          <input type="number" data-f="grams" inputmode="decimal" min="0" step="any" value="${Math.round(it.grams)}" aria-label="Quantidade">
+          <span class="unit">${unit}</span>
+          <button type="button" data-step="1" aria-label="Aumentar">+</button>
+        </div>
+        <div class="item-kcal"><strong data-out="kcal">${fmt(it.kcal)}</strong> kcal</div>
       </div>
-    </fieldset>`
-    )
+      <div class="item-foot">
+        <span class="pill p">P <b data-out="protein">${fmt(it.protein, 1)}</b></span>
+        <span class="pill c">C <b data-out="carbs">${fmt(it.carbs, 1)}</b></span>
+        <span class="pill g">G <b data-out="fat">${fmt(it.fat, 1)}</b></span>
+        <label class="drink-toggle"><input type="checkbox" data-f="isDrink" ${it.isDrink ? 'checked' : ''}> 💧 bebida</label>
+        <button type="button" class="link small" data-edit>editar</button>
+      </div>
+      <div class="item-edit" hidden>
+        <label>kcal<input type="number" data-f="kcal" inputmode="decimal" min="0" step="any" value="${Math.round(it.kcal)}"></label>
+        <label>Prot. (g)<input type="number" data-f="protein" inputmode="decimal" min="0" step="any" value="${fmtIn(it.protein)}"></label>
+        <label>Carbo (g)<input type="number" data-f="carbs" inputmode="decimal" min="0" step="any" value="${fmtIn(it.carbs)}"></label>
+        <label>Gord. (g)<input type="number" data-f="fat" inputmode="decimal" min="0" step="any" value="${fmtIn(it.fat)}"></label>
+      </div>
+    </div>`;
+    })
     .join('');
   renderReviewTotal();
 }
-const fmtIn = (n) => Math.round(n * 10) / 10;
+
+const drinkMl = (items) => items.filter((i) => i.isDrink && !i.alcoholic).reduce((s, i) => s + (i.grams || 0), 0);
 
 function renderReviewTotal() {
   const t = sumEntries(state.review.items);
-  $('#review-total').innerHTML = `Total: <strong>${fmt(t.kcal)} kcal</strong> · P ${fmt(t.protein)}g · C ${fmt(t.carbs)}g · G ${fmt(t.fat)}g`;
+  const ml = drinkMl(state.review.items);
+  $('#review-total').innerHTML = `
+    <div class="summary-kcal"><strong>${fmt(t.kcal)}</strong> kcal</div>
+    <div class="summary-pills">${pills(t)}${ml ? `<span class="pill w">💧 ${fmt(ml)} ml</span>` : ''}</div>`;
+}
+
+// Atualiza só os números de um item (sem redesenhar, para não perder o foco).
+function refreshItemOutputs(card, it) {
+  for (const k of ['kcal', 'protein', 'carbs', 'fat']) {
+    const out = $(`[data-out="${k}"]`, card);
+    if (out) out.textContent = k === 'kcal' ? fmt(it[k]) : fmt(it[k], 1);
+    const input = $(`.item-edit [data-f="${k}"]`, card);
+    if (input && document.activeElement !== input) input.value = k === 'kcal' ? Math.round(it[k]) : fmtIn(it[k]);
+  }
 }
 
 function onReviewInput(e) {
   const input = e.target;
-  const fs = input.closest('fieldset.item');
-  if (!fs) return;
-  const i = Number(fs.dataset.i);
+  const card = input.closest('.item');
+  if (!card) return;
+  const i = Number(card.dataset.i);
   const f = input.dataset.f;
   const it = state.review.items[i];
   if (f === 'name') {
     it.name = input.value;
+    input.rows = nameRows(input.value);
+    return;
+  }
+  if (f === 'isDrink') {
+    it.isDrink = input.checked;
+    card.classList.toggle('is-drink', it.isDrink);
+    $('.unit', card).textContent = it.isDrink ? 'ml' : 'g';
+    renderReviewTotal();
     return;
   }
   const v = Math.max(0, Number(input.value) || 0);
   if (f === 'grams') {
     // Mudar a porção escala kcal e macros proporcionalmente.
-    const scaled = scaleItem(it, v);
-    state.review.items[i] = scaled;
-    for (const k of ['kcal', 'protein', 'carbs', 'fat']) {
-      $(`[data-f="${k}"]`, fs).value = k === 'kcal' ? Math.round(scaled[k]) : fmtIn(scaled[k]);
-    }
+    state.review.items[i] = scaleItem(it, v);
   } else {
     it[f] = v;
   }
+  refreshItemOutputs(card, state.review.items[i]);
   renderReviewTotal();
+}
+
+function onReviewClick(e) {
+  const btn = e.target.closest('button');
+  const card = btn?.closest('.item');
+  if (!card) return;
+  const i = Number(card.dataset.i);
+  if (btn.dataset.step) {
+    const it = state.review.items[i];
+    const step = it.grams >= 100 ? 10 : 5;
+    const v = Math.max(0, Math.round((it.grams + Number(btn.dataset.step) * step) / step) * step);
+    state.review.items[i] = scaleItem(it, v);
+    $('[data-f="grams"]', card).value = v;
+    refreshItemOutputs(card, state.review.items[i]);
+    renderReviewTotal();
+  }
+  if (btn.dataset.edit !== undefined) {
+    const box = $('.item-edit', card);
+    box.hidden = !box.hidden;
+    btn.textContent = box.hidden ? 'editar' : 'fechar';
+  }
 }
 
 async function saveMeal() {
@@ -401,7 +530,10 @@ async function saveMeal() {
     meal: $('#review-meal').value,
     estimated: true,
     thumb: state.review.thumb,
-    items: items.map(({ name, grams, kcal, protein, carbs, fat }) => ({ name, grams, kcal, protein, carbs, fat })),
+    items: items.map(({ name, grams, kcal, protein, carbs, fat, isDrink = false, alcoholic = false }) => ({ name, grams, kcal, protein, carbs, fat, isDrink, alcoholic })),
+    // Bebidas que vieram na refeição (ex.: guaraná) contam na meta de líquidos.
+    ml: drinkMl(items),
+    hydrates: drinkMl(items) > 0,
     kcal: t.kcal,
     protein: t.protein,
     carbs: t.carbs,
@@ -512,6 +644,26 @@ async function onOverridesSubmit(e) {
 }
 
 // ---------- HISTÓRICO ----------
+// Barra fina com um segmento por macro, largura proporcional aos gramas.
+function macroBar(e) {
+  const segs = [['p', 'Proteína', e.protein], ['c', 'Carbo', e.carbs], ['g', 'Gordura', e.fat]];
+  const total = segs.reduce((s, [, , v]) => s + (v > 0 ? v : 0), 0);
+  const bar = total > 0
+    ? `<div class="macro-bar" role="img" aria-label="${segs.map(([, n, v]) => `${n} ${fmt(v || 0)} g`).join(', ')}">${segs
+        .filter(([, , v]) => v > 0)
+        .map(([k, , v]) => `<span class="seg ${k}" data-grow="${v}"></span>`)
+        .join('')}</div>`
+    : '';
+  return `${bar}<div class="macro-legend">${segs
+    .map(([k, n, v]) => `<span><i class="dot ${k}"></i>${n} <b>${fmt(v || 0)} g</b></span>`)
+    .join('')}</div>`;
+}
+
+// O CSP proíbe style inline no HTML; definir pelo CSSOM é permitido.
+function sizeBars(root) {
+  for (const el of root.querySelectorAll('.seg[data-grow]')) el.style.flexGrow = el.dataset.grow;
+}
+
 async function renderHistory() {
   const all = await db.allEntries();
   const byDate = new Map();
@@ -521,18 +673,45 @@ async function renderHistory() {
   }
   const dates = [...byDate.keys()].sort().reverse().slice(0, 60);
   const t = state.targets || {};
-  $('#history').innerHTML = dates.length
+  const root = $('#history');
+  root.innerHTML = dates.length
     ? dates
         .map((d) => {
-          const s = sumEntries(byDate.get(d));
+          const list = byDate.get(d);
+          const s = sumEntries(list);
           const pct = t.kcal ? Math.round((s.kcal / t.kcal) * 100) : null;
-          return `<li><button type="button" data-date="${d}">
-          <div class="hist-head"><strong>${esc(formatDate(d))}</strong><span>${fmt(s.kcal)}${t.kcal ? ' / ' + fmt(t.kcal) : ''} kcal${pct !== null ? ` (${pct}%)` : ''}</span></div>
-          <div class="muted small">P ${fmt(s.protein)}g · C ${fmt(s.carbs)}g · G ${fmt(s.fat)}g · 💧 ${fmt(s.waterMl)} ml</div>
-        </button></li>`;
+          const meals = list
+            .filter((e) => e.type !== 'drink')
+            .sort((a, b) => String(b.time).localeCompare(String(a.time)));
+          const cards = meals
+            .map((e) => {
+              const photo = e.thumb ? `<img src="${e.thumb}" alt="" class="meal-photo">` : `<span class="meal-photo icon">🍽️</span>`;
+              const meal = MEALS.includes(e.meal) ? e.meal : '';
+              return `<li class="meal-card">
+            <div class="meal-top">
+              ${photo}
+              <div class="meal-info">
+                <div class="meal-name">${esc(e.name)}</div>
+                <div class="meal-when">${esc(e.time)}${meal ? ' · ' + esc(meal) : ''}</div>
+              </div>
+              <div class="meal-kcal">${fmt(e.kcal)}<small>kcal</small></div>
+            </div>
+            ${macroBar(e)}
+          </li>`;
+            })
+            .join('');
+          return `<li class="hist-day">
+          <button type="button" class="hist-head" data-date="${d}">
+            <strong>${esc(formatDate(d))}</strong>
+            <span>${fmt(s.kcal)}${t.kcal ? ' / ' + fmt(t.kcal) : ''} kcal${pct !== null ? ` (${pct}%)` : ''} ›</span>
+          </button>
+          <div class="muted small hist-sub">💧 ${fmt(s.waterMl)} ml · ${meals.length} ${meals.length === 1 ? 'refeição' : 'refeições'}</div>
+          ${cards ? `<ul class="meal-list">${cards}</ul>` : ''}
+        </li>`;
         })
         .join('')
     : '<li class="muted">Ainda não há registros.</li>';
+  sizeBars(root);
 }
 
 // ---------- AJUSTES ----------
@@ -667,6 +846,8 @@ function bind() {
   }
   $('#analyze-btn').onclick = runAnalysis;
   $('#review-items').addEventListener('input', onReviewInput);
+  $('#review-items').addEventListener('change', onReviewInput);
+  $('#review-items').addEventListener('click', onReviewClick);
   $('#add-item').onclick = () => {
     state.review.items.push({ name: 'Novo item', grams: 100, kcal: 0, protein: 0, carbs: 0, fat: 0 });
     renderReviewItems();
