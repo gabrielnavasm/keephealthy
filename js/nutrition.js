@@ -25,6 +25,23 @@ export const KCAL_PER_G = { protein: 4, carbs: 4, fat: 9 };
 // Pisos de segurança: nunca sugerir menos que isso sem acompanhamento profissional.
 export const MIN_KCAL = { masculino: 1500, feminino: 1200 };
 
+// Idade em anos completos a partir de 'AAAA-MM-DD'.
+export function ageFromBirthDate(birthDate, today = new Date()) {
+  const [y, m, d] = String(birthDate).split('-').map(Number);
+  if (!y || !m || !d) return NaN;
+  let age = today.getFullYear() - y;
+  if (today.getMonth() + 1 < m || (today.getMonth() + 1 === m && today.getDate() < d)) age--;
+  return age;
+}
+
+// Saudação pela hora: 5h–11h59 bom dia, 12h–17h59 boa tarde, resto boa noite.
+export function greeting(date = new Date()) {
+  const h = date.getHours();
+  if (h >= 5 && h < 12) return 'Bom dia';
+  if (h >= 12 && h < 18) return 'Boa tarde';
+  return 'Boa noite';
+}
+
 export function bmi(weightKg, heightCm) {
   const m = heightCm / 100;
   return weightKg / (m * m);
@@ -46,7 +63,7 @@ export function proteinReferenceWeight(weightKg, heightCm) {
 
 export function validateProfile(p) {
   const errors = [];
-  if (!(p.age >= 14 && p.age <= 100)) errors.push('Idade deve estar entre 14 e 100 anos.');
+  if (!(p.age >= 14 && p.age <= 100)) errors.push(p.birthDate !== undefined && !p.birthDate ? 'Informe a data de nascimento.' : 'Idade deve estar entre 14 e 100 anos.');
   if (!(p.weightKg >= 30 && p.weightKg <= 300)) errors.push('Peso deve estar entre 30 e 300 kg.');
   if (!(p.heightCm >= 120 && p.heightCm <= 230)) errors.push('Altura deve estar entre 120 e 230 cm.');
   if (!['masculino', 'feminino'].includes(p.sex)) errors.push('Selecione o sexo.');

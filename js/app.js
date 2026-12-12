@@ -1,5 +1,5 @@
 import * as db from './db.js';
-import { ACTIVITY_LEVELS, GOALS, computeTargets, mergeOverrides, sumEntries, scaleItem, validateProfile } from './nutrition.js';
+import { ACTIVITY_LEVELS, GOALS, ageFromBirthDate, greeting, computeTargets, mergeOverrides, sumEntries, scaleItem, validateProfile } from './nutrition.js';
 import { DRINKS, drinkEntry } from './drinks.js';
 import { MODELS, DEFAULT_MODEL, prepareImage, analyzeMeal } from './vision.js';
 
@@ -71,9 +71,17 @@ function go(view) {
 
 // ---------- metas ----------
 async function loadProfile() {
-  state.profile = (await db.getSetting('profile')) || null;
+  const raw = (await db.getSetting('profile')) || null;
+  // A idade sai da data de nascimento (perfis antigos guardavam só a idade).
+  state.profile = raw && raw.birthDate ? { ...raw, age: ageFromBirthDate(raw.birthDate) } : raw;
+  renderGreeting();
   state.overrides = (await db.getSetting('overrides')) || {};
   state.targets = state.profile ? mergeOverrides(computeTargets(state.profile).targets, state.overrides) : null;
+}
+
+function renderGreeting() {
+  const name = state.profile?.name?.trim();
+  $('#greeting').textContent = name ? `${greeting()}, ${name.split(/\s+/)[0]}` : `${greeting()}!`;
 }
 
 // ---------- HOJE ----------
@@ -411,7 +419,7 @@ function renderProfileForm() {
   fillSelect($('#activity-select'), [['', 'Selecione'], ...Object.entries(ACTIVITY_LEVELS).map(([k, v]) => [k, v.label])]);
   fillSelect($('#goal-select'), [['', 'Selecione'], ...Object.entries(GOALS).map(([k, v]) => [k, v.label])]);
   const p = state.profile;
-  if (p) for (const k of ['age', 'sex', 'weightKg', 'heightCm', 'activity', 'goal']) f[k].value = p[k];
+  if (p) for (const k of ['name', 'birthDate', 'sex', 'weightKg', 'heightCm', 'activity', 'goal']) f[k].value = p[k] ?? '';
 }
 
 function renderFicha() {
@@ -465,7 +473,9 @@ async function onProfileSubmit(e) {
   e.preventDefault();
   const f = e.target;
   const p = {
-    age: Number(f.age.value),
+    name: f.name.value.trim(),
+    birthDate: f.birthDate.value,
+    age: ageFromBirthDate(f.birthDate.value),
     sex: f.sex.value,
     weightKg: Number(String(f.weightKg.value).replace(',', '.')),
     heightCm: Number(f.heightCm.value),
@@ -480,7 +490,8 @@ async function onProfileSubmit(e) {
     return;
   }
   box.hidden = true;
-  await db.setSetting('profile', { ...p, updatedAt: new Date().toISOString() });
+  const { age, ...toSave } = p; // a idade é recalculada a cada abertura
+  await db.setSetting('profile', { ...toSave, updatedAt: new Date().toISOString() });
   await loadProfile();
   renderFicha();
   renderDay();
@@ -743,6 +754,7 @@ async function init() {
     document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
   }
   setupServiceWorker();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) renderGreeting(); });
 }
 
 init();

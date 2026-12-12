@@ -17,7 +17,7 @@
 </head>
 <body>
   <header class="topbar">
-    <h1>KeepHealthy</h1>
+    <h1 id="greeting">KeepHealthy</h1>
   </header>
 
   <main>
@@ -74,8 +74,9 @@
     <section id="view-ficha" class="view" data-view="ficha" hidden>
       <form id="profile-form" class="card" novalidate>
         <h2>Meu perfil</h2>
+        <label>Nome<input type="text" name="name" autocomplete="given-name" maxlength="40" placeholder="Como quer ser chamado"></label>
         <div class="grid2">
-          <label>Idade (anos)<input type="number" name="age" inputmode="numeric" min="14" max="100" required></label>
+          <label>Nascimento<input type="date" name="birthDate" required></label>
           <label>Sexo
             <select name="sex" required>
               <option value="">Selecione</option>
