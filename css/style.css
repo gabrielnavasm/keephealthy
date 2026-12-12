@@ -284,3 +284,17 @@ dialog.sheet { margin: auto auto 0; width: 100%; max-width: 560px; border-radius
 .review-footer { position: sticky; bottom: -16px; background: var(--card); padding: 10px 0 16px; margin-top: 6px; border-top: 1px solid var(--border); }
 .meal-select { display: flex; align-items: center; gap: 10px; margin: 0; }
 .meal-select select { margin: 0; flex: 1; }
+
+/* Treinos / guia do Apple Watch */
+#workouts:empty { display: none; }
+#workouts-note { margin: 6px 0 10px; }
+.guide h3 { display: flex; align-items: center; gap: 8px; font-size: 1rem; margin: 18px 0 6px; }
+.step-n { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--green); color: #fff; font-size: .8rem; font-weight: 800; flex: none; }
+.steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; line-height: 1.4; }
+.steps li::marker { color: var(--muted); font-weight: 700; }
+.kh-line { display: block; margin-top: 6px; padding: 8px 10px; border-radius: 8px; background: var(--bg);
+  font-size: .8rem; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
+.paste-box { margin-top: 10px; }
+.paste-box summary { color: var(--muted); font-size: .9rem; cursor: pointer; padding: 6px 0; }
+.paste-box textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: .85rem; margin: 6px 0; }

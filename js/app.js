@@ -2,6 +2,7 @@ import * as db from './db.js';
 import { ACTIVITY_LEVELS, GOALS, ageFromBirthDate, greeting, computeTargets, mergeOverrides, sumEntries, scaleItem, validateProfile } from './nutrition.js';
 import { DRINKS, drinkEntry } from './drinks.js';
 import { MODELS, DEFAULT_MODEL, prepareImage, analyzeMeal } from './vision.js';
+import { parseWorkouts } from './workouts.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -138,6 +139,68 @@ async function renderDay() {
   renderBottle();
 
   renderEntries(entries);
+  await renderWorkouts(entries.filter((e) => e.type === 'workout'));
+}
+
+// ---------- TREINOS (Apple Watch via Atalhos) ----------
+async function renderWorkouts(list) {
+  const setupDone = !!(await db.getSetting('workoutGuideDone'));
+  const total = list.reduce((a, w) => a + (w.activeKcal || 0), 0);
+  $('#workouts').innerHTML = list
+    .map(
+      (w) => `<div class="entry drink">
+        <span class="thumb icon small">${w.icon || '💪'}</span>
+        <div class="entry-body">
+          <div class="entry-title">${esc(w.name)}</div>
+          <div class="entry-meta">${esc(w.time)}${w.minutes ? ` · ${fmt(w.minutes)} min` : ''}</div>
+        </div>
+        <div class="entry-side">
+          <div class="entry-kcal">${w.activeKcal != null ? fmt(w.activeKcal) : '–'}<small>kcal ativas</small></div>
+          <button type="button" class="icon-btn del" data-del="${esc(w.id)}" aria-label="Apagar">✕</button>
+        </div>
+      </div>`,
+    )
+    .join('');
+  $('#workouts-note').textContent = list.length
+    ? `🔥 ${fmt(total)} kcal gastas em treino. Não entram na sua meta: o relógio costuma superestimar.`
+    : setupDone
+      ? 'Nenhum treino importado neste dia.'
+      : 'Traga corrida e musculação do Apple Watch. Leva uns 5 minutos para configurar.';
+  $('#import-workouts').textContent = setupDone ? '⌚ Importar treinos do Watch' : '⌚ Configurar Apple Watch (passo a passo)';
+}
+
+async function importWorkoutsText(text) {
+  const found = parseWorkouts(text);
+  if (!found.length) {
+    toast('Nenhum treino no que foi copiado. Rode o atalho e tente de novo.');
+    return false;
+  }
+  const existing = new Set((await db.allEntries()).filter((e) => e.type === 'workout').map((e) => e.id));
+  let added = 0;
+  for (const w of found) {
+    if (existing.has(w.id)) continue;
+    await db.addEntry(w);
+    added++;
+  }
+  await db.setSetting('workoutGuideDone', true);
+  toast(added ? `${added} ${added === 1 ? 'treino importado' : 'treinos importados'}` : 'Esses treinos já estavam importados');
+  if ($('#dlg-workouts').open) $('#dlg-workouts').close();
+  if (found.length === 1 || found.every((w) => w.date === found[0].date)) state.date = found[0].date;
+  renderDay();
+  return true;
+}
+
+async function importWorkoutsFromClipboard() {
+  let text = '';
+  try {
+    text = await navigator.clipboard.readText();
+  } catch {
+    if (!$('#dlg-workouts').open) $('#dlg-workouts').showModal();
+    $('#dlg-workouts .paste-box').open = true;
+    toast('Não consegui ler o que foi copiado. Cole no campo abaixo.');
+    return;
+  }
+  await importWorkoutsText(text);
 }
 
 const pills = (e) =>
@@ -145,7 +208,7 @@ const pills = (e) =>
 
 // Lista do dia: refeições agrupadas por tipo; bebidas iguais agrupadas (×N).
 function renderEntries(entries) {
-  const foods = entries.filter((e) => e.type !== 'drink');
+  const foods = entries.filter((e) => e.type !== 'drink' && e.type !== 'workout');
   const drinks = entries.filter((e) => e.type === 'drink');
   let html = '';
 
@@ -214,7 +277,7 @@ function renderEntries(entries) {
     html += '</div>';
   }
   $('#entries').innerHTML = html;
-  $('#entries-empty').hidden = entries.length > 0;
+  $('#entries-empty').hidden = foods.length + drinks.length > 0;
 }
 
 async function addWater(ml) {
@@ -681,8 +744,12 @@ async function renderHistory() {
           const s = sumEntries(list);
           const pct = t.kcal ? Math.round((s.kcal / t.kcal) * 100) : null;
           const meals = list
-            .filter((e) => e.type !== 'drink')
+            .filter((e) => e.type !== 'drink' && e.type !== 'workout')
             .sort((a, b) => String(b.time).localeCompare(String(a.time)));
+          const wk = list.filter((e) => e.type === 'workout');
+          const wkLine = wk.length
+            ? `<div class="muted small hist-sub">${wk.map((w) => `${w.icon || '💪'} ${esc(w.name)}${w.minutes ? ` ${fmt(w.minutes)} min` : ''}`).join(' · ')} · 🔥 ${fmt(wk.reduce((a, w) => a + (w.activeKcal || 0), 0))} kcal ativas</div>`
+            : '';
           const cards = meals
             .map((e) => {
               const photo = e.thumb ? `<img src="${e.thumb}" alt="" class="meal-photo">` : `<span class="meal-photo icon">🍽️</span>`;
@@ -706,6 +773,7 @@ async function renderHistory() {
             <span>${fmt(s.kcal)}${t.kcal ? ' / ' + fmt(t.kcal) : ''} kcal${pct !== null ? ` (${pct}%)` : ''} ›</span>
           </button>
           <div class="muted small hist-sub">💧 ${fmt(s.waterMl)} ml · ${meals.length} ${meals.length === 1 ? 'refeição' : 'refeições'}</div>
+          ${wkLine}
           ${cards ? `<ul class="meal-list">${cards}</ul>` : ''}
         </li>`;
         })
@@ -828,6 +896,13 @@ function bind() {
   };
 
   $('#add-btn').onclick = () => $('#dlg-add').showModal();
+  $('#import-workouts').onclick = async () => {
+    if (await db.getSetting('workoutGuideDone')) importWorkoutsFromClipboard();
+    else $('#dlg-workouts').showModal();
+  };
+  $('#open-workout-guide').onclick = () => $('#dlg-workouts').showModal();
+  $('#guide-import').onclick = () => importWorkoutsFromClipboard();
+  $('#paste-import').onclick = () => importWorkoutsText($('#workouts-paste').value);
   $('#dlg-add').addEventListener('click', (e) => {
     const opt = e.target.closest('[data-add]')?.dataset.add;
     if (e.target === $('#dlg-add')) $('#dlg-add').close(); // toque fora fecha
