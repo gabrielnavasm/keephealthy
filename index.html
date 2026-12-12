@@ -56,7 +56,7 @@
 
       <div class="card">
         <h2>Registros do dia</h2>
-        <ul id="entries" class="entries"></ul>
+        <div id="entries" class="entries"></div>
         <p id="entries-empty" class="muted">Nada registrado neste dia.</p>
       </div>
     </section>
@@ -65,7 +65,7 @@
     <section id="view-historico" class="view" data-view="historico" hidden>
       <div class="card">
         <h2>Histórico</h2>
-        <p class="muted">Dias com registros. Toque para abrir.</p>
+        <p class="muted">Toque na data para abrir o dia.</p>
         <ul id="history" class="history"></ul>
       </div>
     </section>
@@ -181,16 +181,21 @@
       <p id="review-loading" class="loading" hidden>Analisando a foto…</p>
       <p id="review-error" class="error" hidden></p>
       <div id="review-result" hidden>
-        <label>Nome da refeição<input type="text" id="review-dish"></label>
-        <p class="estimate-warning">⚠️ Isto é uma <strong>estimativa</strong>. Erros de 20–40% são comuns, principalmente na porção. Confira e ajuste os gramas antes de salvar.</p>
-        <p id="review-meta" class="muted"></p>
-        <div id="review-items"></div>
+        <input type="text" id="review-dish" class="dish-input" aria-label="Nome da refeição">
+        <div id="review-total" class="summary"></div>
+        <p class="estimate-note">⚠️ Estimativa: confira os gramas de cada item antes de salvar.</p>
+        <details class="assumptions">
+          <summary><span id="review-conf" class="conf"></span> O que a IA assumiu</summary>
+          <p id="review-meta" class="muted small"></p>
+        </details>
+        <div id="review-items" class="items"></div>
         <button type="button" class="btn secondary full" id="add-item">+ Adicionar item</button>
-        <div id="review-total" class="total"></div>
-        <label>Refeição<select id="review-meal"></select></label>
-        <div class="row">
-          <button type="button" class="btn secondary" data-close>Descartar</button>
-          <button type="button" class="btn primary" id="save-meal">Salvar</button>
+        <div class="review-footer">
+          <label class="meal-select">Refeição<select id="review-meal"></select></label>
+          <div class="row">
+            <button type="button" class="btn secondary" data-close>Descartar</button>
+            <button type="button" class="btn primary" id="save-meal">Salvar</button>
+          </div>
         </div>
       </div>
     </form>

@@ -28,8 +28,10 @@ const SCHEMA = {
           protein_g: { type: 'number' },
           carbs_g: { type: 'number' },
           fat_g: { type: 'number' },
+          is_drink: { type: 'boolean', description: 'true se o item é uma bebida (água, suco, refrigerante, café, leite, cerveja...)' },
+          is_alcoholic: { type: 'boolean', description: 'true se a bebida tem álcool' },
         },
-        required: ['name', 'grams', 'kcal', 'protein_g', 'carbs_g', 'fat_g'],
+        required: ['name', 'grams', 'kcal', 'protein_g', 'carbs_g', 'fat_g', 'is_drink', 'is_alcoholic'],
         additionalProperties: false,
       },
     },
@@ -43,7 +45,8 @@ const SCHEMA = {
 const SYSTEM = `Você é um nutricionista que estima o conteúdo nutricional de refeições a partir de fotos ou de descrições em texto.
 Para cada alimento visível, estime a porção em gramas usando referências da foto (tamanho do prato, talheres, mãos, embalagens) e calcule kcal, proteína, carboidrato e gordura com base em tabelas brasileiras (TACO/IBGE) para o alimento já preparado.
 Considere óleo, manteiga, molhos e açúcar de preparo que provavelmente estão presentes, mesmo que pouco visíveis, e registre essas suposições em "notes".
-Separe os itens (ex.: arroz, feijão, frango grelhado, salada) em vez de agrupar o prato inteiro.
+Separe os itens (ex.: arroz, feijão, frango grelhado, salada) em vez de agrupar o prato inteiro. Use nomes curtos (até 4 palavras) e coloque detalhes em "notes".
+Para bebidas, "grams" é o volume em ml e is_drink=true.
 Se o usuário informar detalhes por texto, eles têm prioridade sobre o que você vê.
 Se houver só texto, sem foto, use porções caseiras típicas brasileiras quando a quantidade não for dita, e registre essa suposição em "notes".
 Responda em português. Se a imagem ou o texto não descrever comida ou bebida, use is_food=false e items vazio.`;
@@ -60,7 +63,7 @@ export async function prepareImage(file, maxSide = 1568, quality = 0.85) {
   canvas.getContext('2d').drawImage(bitmap, 0, 0, w, h);
   const dataUrl = canvas.toDataURL('image/jpeg', quality);
   // Miniatura para o histórico.
-  const t = 160 / Math.max(w, h);
+  const t = 320 / Math.max(w, h);
   const thumb = document.createElement('canvas');
   thumb.width = Math.round(w * t);
   thumb.height = Math.round(h * t);
@@ -143,6 +146,8 @@ export function normalize(data) {
       protein: num(i.protein_g),
       carbs: num(i.carbs_g),
       fat: num(i.fat_g),
+      isDrink: i.is_drink === true,
+      alcoholic: i.is_alcoholic === true,
     })),
   };
 }

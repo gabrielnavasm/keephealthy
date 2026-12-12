@@ -69,7 +69,7 @@ test('água conta para líquidos, cerveja não', () => {
 
 test('normaliza a resposta do modelo', () => {
   const r = normalize({ is_food: true, dish: 'PF', confidence: 'média', notes: '', items: [{ name: 'Feijão', grams: 80, kcal: 61, protein_g: 4, carbs_g: 11, fat_g: -1 }] });
-  assert.deepEqual(r.items[0], { name: 'Feijão', grams: 80, kcal: 61, protein: 4, carbs: 11, fat: 0 });
+  assert.deepEqual(r.items[0], { name: 'Feijão', grams: 80, kcal: 61, protein: 4, carbs: 11, fat: 0, isDrink: false, alcoholic: false });
 });
 
 test('recomposição: déficit de 10% e 2,2 g/kg', () => {
