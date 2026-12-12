@@ -23,6 +23,9 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
+/* Só rolagem vertical: sem arrastar para os lados e sem zoom (pinça ou duplo toque). */
+html { touch-action: pan-y; overscroll-behavior-x: none; -webkit-text-size-adjust: 100%; }
+body { overflow-x: clip; }
 body {
   font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   background: var(--bg);

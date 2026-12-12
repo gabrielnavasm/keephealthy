@@ -656,6 +656,24 @@ function bind() {
   };
 }
 
+// O app instalado no iPhone volta do segundo plano sem recarregar, então
+// procura versão nova ao abrir e recarrega sozinho quando ela assume.
+function setupServiceWorker() {
+  if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloaded) return;
+    reloaded = true;
+    location.reload();
+  });
+  navigator.serviceWorker.register('sw.js').then((reg) => {
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) reg.update().catch(() => {});
+    });
+  }).catch(() => {});
+}
+
 async function init() {
   bind();
   await loadProfile();
@@ -664,9 +682,11 @@ async function init() {
   await renderSettings();
   await renderDay();
   if (!state.profile) go('ficha');
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
+  // Bloqueia o zoom por pinça no iOS (que ignora user-scalable=no em alguns casos).
+  for (const ev of ['gesturestart', 'gesturechange']) {
+    document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
   }
+  setupServiceWorker();
 }
 
 init();
