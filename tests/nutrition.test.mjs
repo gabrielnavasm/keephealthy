@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bmrMifflin, computeTargets, mergeOverrides, scaleItem, sumEntries, validateProfile } from '../js/nutrition.js';
+import { ageFromBirthDate, greeting, bmrMifflin, computeTargets, mergeOverrides, scaleItem, sumEntries, validateProfile } from '../js/nutrition.js';
 import { DRINKS, drinkEntry } from '../js/drinks.js';
 import { normalize } from '../js/vision.js';
 
@@ -76,4 +76,19 @@ test('recomposição: déficit de 10% e 2,2 g/kg', () => {
   const { targets: t } = computeTargets({ ...homem, goal: 'recompor' });
   assert.equal(t.kcal, Math.round(1780 * 1.55 * 0.9));
   assert.equal(t.protein, 176);
+});
+
+test('idade pela data de nascimento', () => {
+  const hoje = new Date(2026, 11, 12);
+  assert.equal(ageFromBirthDate('1999-12-12', hoje), 27);
+  assert.equal(ageFromBirthDate('1999-12-13', hoje), 26);
+  assert.ok(Number.isNaN(ageFromBirthDate('', hoje)));
+});
+
+test('saudação pela hora', () => {
+  const at = (h) => new Date(2026, 11, 12, h, 30);
+  assert.equal(greeting(at(4)), 'Boa noite');
+  assert.equal(greeting(at(5)), 'Bom dia');
+  assert.equal(greeting(at(12)), 'Boa tarde');
+  assert.equal(greeting(at(18)), 'Boa noite');
 });
