@@ -44,7 +44,7 @@ export const allEntries = () => tx('entries', 'readonly', (s) => s.getAll());
 
 export async function exportAll() {
   const entries = await allEntries();
-  const keys = ['profile', 'overrides', 'model'];
+  const keys = ['profile', 'overrides', 'model', 'bottle'];
   const settings = {};
   for (const k of keys) settings[k] = await getSetting(k);
   // A chave de API nunca vai para o backup.
@@ -56,7 +56,7 @@ export async function importAll(data) {
     throw new Error('Arquivo de backup inválido.');
   }
   for (const [k, v] of Object.entries(data.settings || {})) {
-    if (v !== undefined && ['profile', 'overrides', 'model'].includes(k)) await setSetting(k, v);
+    if (v !== undefined && ['profile', 'overrides', 'model', 'bottle'].includes(k)) await setSetting(k, v);
   }
   for (const e of data.entries) {
     if (e && e.id && e.date) await addEntry(e);

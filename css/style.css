@@ -125,6 +125,14 @@ progress::-moz-progress-bar { background: var(--green-2); border-radius: 99px; }
 .water-bar progress::-webkit-progress-value { background: #3b9ede; }
 .water-bar progress::-moz-progress-bar { background: #3b9ede; }
 
+/* Garrafa */
+.bottle-box { margin-bottom: 8px; }
+.bottle { display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+.bottle.active { border-color: #3b9ede; background: rgba(59, 158, 222, .08); }
+.bottle-box .link { display: block; margin: 6px 0 0 auto; padding: 0; }
+.mt { margin-top: 10px; }
+
 /* Registros */
 .entries, .history { list-style: none; margin: 0; padding: 0; }
 .entries li { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--border); }
